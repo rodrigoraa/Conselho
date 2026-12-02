@@ -448,6 +448,53 @@ if(collectiveDocument){
   document.querySelector('[data-class-jump]')?.addEventListener('change',event=>{const target=document.getElementById(event.target.value);if(!target)return;if(target.hidden)applyClassFilter('all');target.open=true;target.scrollIntoView({behavior:preferredScrollBehavior(),block:'start'});history.replaceState(null,'','#'+target.id)});
   if(location.hash){const target=document.getElementById(location.hash.slice(1));if(target?.matches('[data-collective-class]'))target.open=true}
 
+  const editableClassesUrl=collectiveDocument.dataset.editableClassesUrl;
+  if(editableClassesUrl){
+    const finalizedSections=classSections.filter(section=>section.querySelector('[data-finalized-note]'));
+    const hasEditableSections=collectiveDocument.querySelector('[data-shared-content]')!==null;
+    const reloadClass=section=>{
+      history.replaceState(history.state,'','#'+section.id);
+      location.reload();
+    };
+    finalizedSections.forEach(section=>{
+      section.querySelector('[data-refresh-reopened-class] button').addEventListener('click',()=>reloadClass(section));
+    });
+    let checking=false;
+    const checkForReopenedClasses=async()=>{
+      if(document.hidden||checking)return;
+      checking=true;
+      try{
+        const response=await fetch(editableClassesUrl,{cache:'no-store'});
+        if(!response.ok)return;
+        const {turmas}=await response.json();
+        const editableIds=new Set(turmas);
+        const reopenedSections=finalizedSections.filter(section=>editableIds.has(Number(section.dataset.classId)));
+        if(reopenedSections.length&&!hasEditableSections&&!document.hidden){
+          reloadClass(reopenedSections.find(section=>section.open)||reopenedSections[0]);
+          return;
+        }
+        finalizedSections.forEach(section=>{
+          const reopened=editableIds.has(Number(section.dataset.classId));
+          const refresh=section.querySelector('[data-refresh-reopened-class]');
+          if(reopened===!refresh.hidden)return;
+          refresh.hidden=!reopened;
+          section.querySelector('[data-finalized-note]').textContent=reopened
+            ?'A edição desta turma foi liberada. Atualize o conselho para voltar a editar.'
+            :'Sua participação está finalizada. Solicite à coordenação ou administração a liberação para editar novamente.';
+          section.querySelector('.class-responsibility').textContent=reopened?'Edição liberada':'Você finalizou';
+        });
+      }catch{
+        // Keep the last known status until the next check.
+      }finally{
+        checking=false;
+      }
+    };
+    document.addEventListener('visibilitychange',checkForReopenedClasses);
+    window.addEventListener('pageshow',event=>{if(event.persisted)void checkForReopenedClasses()});
+    setInterval(checkForReopenedClasses,15000);
+    void checkForReopenedClasses();
+  }
+
   classSections.forEach(section=>{
     const textarea=section.querySelector('[data-shared-content]');
     const csrf=section.querySelector('[data-class-csrf]')?.value||section.querySelector('input[name="_csrf"]')?.value||'';

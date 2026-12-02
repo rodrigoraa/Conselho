@@ -48,6 +48,20 @@ final class CouncilDocumentService
         return$this->repository->db->query("SELECT p.id periodo_id,p.nome periodo,p.ano_letivo,p.turno,p.data_fim,p.status periodo_status,COUNT(DISTINCT dt.id) total_turmas,COUNT(DISTINCT c.professor_usuario_id) professores,COUNT(c.id) contribuicoes,COALESCE(SUM(c.finalizado),0) finalizadas FROM periodos_pre_conselho p JOIN documento_turmas dt ON dt.periodo_id=p.id LEFT JOIN documento_turma_professores c ON c.documento_turma_id=dt.id GROUP BY p.id ORDER BY CASE p.status WHEN 'ABERTO' THEN 0 ELSE 1 END,p.data_fim DESC,p.id DESC")->fetchAll();
     }
 
+    public function editableClassIds(int $periodId,int $teacherId): array
+    {
+        $statement=$this->repository->db->prepare(
+            "SELECT dt.id FROM documento_turma_professores c
+            JOIN documento_turmas dt ON dt.id=c.documento_turma_id
+            JOIN periodos_pre_conselho p ON p.id=dt.periodo_id
+            WHERE dt.periodo_id=:periodo AND p.status='ABERTO'
+              AND c.professor_usuario_id=:professor AND c.finalizado=0
+            ORDER BY dt.id"
+        );
+        $statement->execute([':periodo'=>$periodId,':professor'=>$teacherId]);
+        return array_map('intval',$statement->fetchAll(\PDO::FETCH_COLUMN));
+    }
+
     public function document(int $periodId,int $actorId,string $role): array
     {
         $this->synchronizePeriod($periodId);

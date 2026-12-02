@@ -77,7 +77,7 @@ ob_start();
 
 <div class="document-view-switch" role="group" aria-label="Modo de visualização"><button class="primary" type="button" data-document-view="edit" aria-pressed="true"><?=$canWrite?'Preenchimento por turma':'Consulta por turma'?></button><button type="button" data-document-view="final" aria-pressed="false">Texto final contínuo</button></div>
 
-<div class="council-document-form" data-collective-document data-period="<?=e($period)?>">
+<div class="council-document-form" data-collective-document data-period="<?=e($period)?>"<?php if($isTeacher&&$canWrite&&$myFinished):?> data-editable-classes-url="/documentos/<?=e($period)?>/turmas-editaveis"<?php endif;?>>
 <article class="paper-document collective-paper collective-editor-paper" data-document-editor>
     <header class="paper-header"><p><?=e($schoolAuthority)?></p><p><?=e($schoolName)?></p><p><?=e($shiftLabel)?></p><h2>Conselho de Classe · <?=e($periodData['nome'])?> de <?=e($periodData['ano_letivo'])?></h2><p class="paper-professor"><strong>Documento coletivo do corpo docente</strong></p></header>
     <p class="paper-introduction">As turmas seguem a ordem escolar do 1º Ano do Ensino Fundamental ao 3º Ano do Ensino Médio. <?=$canWrite?'Professores alteram os próprios trechos; coordenação e administração podem corrigir todo o texto.':'O texto está disponível para consulta; a edição permanece bloqueada enquanto o período não estiver aberto.'?></p>
@@ -91,7 +91,10 @@ ob_start();
                 <?php else:?><div class="narrative-readonly shared-class-readonly" data-class-readonly><?=trim($content)!==''?nl2br(e($content)):'Nenhum professor escreveu nesta turma até o momento.'?></div><?php endif;?>
 
                 <?php if($editable):?><div class="shared-save-row"><small><?=$isTeacher?'Seus trechos continuam editáveis até você finalizar sua participação.':'Você pode escrever nesta turma sem precisar de vínculo.'?></small><?php if($isTeacher):?><form method="post" action="/documentos/<?=e($period)?>/turmas/<?=e($class['id'])?>/finalizar" data-finalize-class><input type="hidden" name="_csrf" value="<?=e(Csrf::token())?>"><button class="primary" name="acao" value="finalizar" data-confirm="Finalizar sua participação nesta turma? Depois disso, somente a coordenação ou administração poderá liberar uma nova edição.">Finalizar minha participação</button></form><?php endif;?></div><?php endif;?>
-                <?php if($finished&&$canWrite):?><p class="editing-locked-note">Sua participação está finalizada. Solicite à coordenação ou administração a liberação para editar novamente.</p><?php endif;?>
+                <?php if($isTeacher&&$mine&&$finished&&$canWrite):?>
+                    <p class="editing-locked-note" data-finalized-note aria-live="polite">Sua participação está finalizada. Solicite à coordenação ou administração a liberação para editar novamente.</p>
+                    <div data-refresh-reopened-class hidden><button type="button">Atualizar conselho para editar</button></div>
+                <?php endif;?>
                 <?php if($class['atualizado_por_nome']):?><small class="shared-last-update">Último acréscimo: <?=e($class['atualizado_por_nome'])?> em <?=e(date('d/m/Y H:i',strtotime($class['atualizado_em'])))?></small><?php endif;?>
 
                 <details class="edit-history"><summary><strong>Autoria dos trechos atuais</strong> <span><?=e($segmentCount)?> trecho(s)</span></summary><?php if($classSegments):?><div class="edit-history-list"><?php foreach($classSegments as$segment):$author=$segment['autor_nome_atual']?:$segment['autor_nome_snapshot'];?><article><header><strong><?=e($author)?></strong></header><div class="edit-inserted-text"><?=nl2br(e($segment['conteudo']))?></div></article><?php endforeach;?></div><?php else:?><p class="empty-contributions"><em>Ainda não há texto nesta turma.</em></p><?php endif;?></details>

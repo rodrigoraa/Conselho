@@ -290,6 +290,34 @@ final class CouncilDocumentServiceTest extends TestCase
         self::assertSame(1,(int)$this->db->query("SELECT COUNT(*) FROM auditoria WHERE acao='LIBERAR_REEDICAO_TURMA'")->fetchColumn());
     }
 
+    public function testConsultaDeEdicaoRefleteReaberturaSomenteParaOProfessorLiberado(): void
+    {
+        $classId=$this->classId(10);
+        $otherClassId=$this->classId(20);
+        $this->service->saveClass(1,$classId,'Registro coletivo.',1,2,'PROFESSOR','127.0.0.1','test');
+        $this->service->finalizeClass(1,$classId,2,'PROFESSOR',true,'127.0.0.1','test');
+        $this->service->finalizeParticipation(1,$classId,3,4,'ADMIN','127.0.0.1','test');
+        $web=new WebController(new AppRepository($this->db),new View(dirname(__DIR__).'/apps/preconselho-web/resources/views'),new SecretariaApiClient());
+        $request=new Request('GET','/documentos/1/turmas-editaveis',[],[],[]);
+        $params=['periodo'=>'1'];
+        $_SESSION['user']=['id'=>2,'nome'=>'Professor Um','perfil'=>'PROFESSOR'];
+        try{
+            $before=$web->editableClassIds($request,$params);
+            self::assertSame(['turmas'=>[$otherClassId]],json_decode($before->body,true,512,JSON_THROW_ON_ERROR));
+            self::assertSame('no-store',$before->headers['Cache-Control']);
+
+            $this->service->reopenParticipation(1,$classId,2,1,'COORDENADOR','127.0.0.1','test');
+            $after=$web->editableClassIds($request,$params);
+            self::assertSame(['turmas'=>[$classId,$otherClassId]],json_decode($after->body,true,512,JSON_THROW_ON_ERROR));
+
+            $_SESSION['user']['id']=3;
+            self::assertSame('{"turmas":[]}',$web->editableClassIds($request,$params)->body);
+            $_SESSION['user']['id']=2;
+            $this->db->exec("UPDATE periodos_pre_conselho SET status='ENCERRADO' WHERE id=1");
+            self::assertSame('{"turmas":[]}',$web->editableClassIds($request,$params)->body);
+        }finally{unset($_SESSION['user']);}
+    }
+
     public function testAdministradorFinalizaProfessorPendenteSemTextoERegistraResponsavel(): void
     {
         $classId=$this->classId(10);

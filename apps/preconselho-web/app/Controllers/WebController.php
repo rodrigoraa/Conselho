@@ -16,6 +16,11 @@ final class WebController
  }
  public function report(Request$q,array$p):Response{$u=$_SESSION['user'];$report=(new ReportService($this->r,$this->api))->allowed((int)$p['id'],$u['id'],$u['perfil']);return Response::redirect('/documentos/'.$report['periodo_id']);}
  public function document(Request$q,array$p):Response{$u=$_SESSION['user'];$period=(int)$p['periodo'];$document=(new CouncilDocumentService($this->r))->document($period,(int)$u['id'],$u['perfil']);return new Response($this->v->render('document',compact('document','period')+['title'=>'Documento coletivo do conselho']));}
+ public function editableClassIds(Request$q,array$p):Response
+ {
+    $classes=(new CouncilDocumentService($this->r))->editableClassIds((int)$p['periodo'],(int)$_SESSION['user']['id']);
+    return Response::json(['turmas'=>$classes],200,['Cache-Control'=>'no-store']);
+ }
  public function autosaveDocument(Request$q,array$p):Response{Csrf::verify($q->body['_csrf']??null);$u=$_SESSION['user'];$operations=json_decode((string)($q->body['operacoes']??'[]'),true);if(!is_array($operations))$operations=[];$lockToken=(string)($q->body['lock_token']??'');if($lockToken==='')throw new HttpException(423,'CLASS_LOCK_REQUIRED','Reserve a turma antes de salvar.');$saved=(new CouncilDocumentService($this->r))->saveClass((int)$p['periodo'],(int)$p['turma'],(string)($q->body['conteudo']??''),(int)($q->body['versao']??0),(int)$u['id'],$u['perfil'],$q->ip(),$q->header('User-Agent')??'',$operations,$lockToken);return Response::json(['success'=>true]+$saved);}
  public function lockDocumentClass(Request$q,array$p):Response{Csrf::verify($q->body['_csrf']??null);$u=$_SESSION['user'];$lock=(new CouncilDocumentService($this->r))->acquireClassLock((int)$p['periodo'],(int)$p['turma'],(int)$u['id'],$u['perfil'],(string)($q->body['lock_token']??''));return Response::json(['success'=>true]+$lock);}
  public function releaseDocumentClass(Request$q,array$p):Response{Csrf::verify($q->body['_csrf']??null);$u=$_SESSION['user'];(new CouncilDocumentService($this->r))->releaseClassLock((int)$p['periodo'],(int)$p['turma'],(int)$u['id'],(string)($q->body['lock_token']??''));return Response::json(['success'=>true]);}
