@@ -107,6 +107,8 @@
 @media(max-width:760px){.collective-toolbar{position:static;align-items:stretch;flex-direction:column}.collective-toolbar label{min-width:0}.class-filters>*{flex:1}.tracking-metrics{grid-template-columns:1fr}.pending-teacher{grid-template-columns:1fr}.paper-section-heading{align-items:flex-start;flex-wrap:wrap}.paper-section-heading .class-responsibility{margin-left:2.5rem}.collaboration-presence{align-items:flex-start;flex-direction:column}.collaboration-users{justify-content:flex-start}.shared-save-row{align-items:stretch;flex-direction:column}.shared-save-row button{width:100%}.completion-chips{grid-template-columns:1fr}}
 @media print{
   @page{size:A4 portrait;margin:8mm}
+  @page council-minutes { size: A4 portrait; margin: 3cm 2cm 2cm 3cm; }
+  body:has(.council-document-form) { page: council-minutes; }
   html,body{width:100%!important;margin:0!important;padding:0!important;overflow:visible!important}
   main:has(.paper-document)>*{display:none!important}
   main>.council-document-form{display:block!important}
@@ -130,6 +132,7 @@
   .shared-class-section[hidden]{display:block!important}
   .council-document-form>.collective-editor-paper{display:none!important}
   .final-document-preview,.final-document-preview[hidden]{display:block!important}
+  .council-document-form > .final-document-preview { padding: 0 !important; }
   .final-council-text{max-width:100%;margin:8mm 0 0!important;font-size:11pt!important;line-height:1.6!important;text-align:justify;text-indent:8mm;white-space:pre-line;overflow-wrap:break-word;word-break:normal;hyphens:auto;break-inside:auto}
   .paper-signatures{display:grid!important}
 }
