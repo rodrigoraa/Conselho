@@ -297,6 +297,33 @@ body.login-page{--login-navy:#12314a;--login-blue:#0f6cbd;--login-card:rgba(255,
 
 .footer-lines-list{display:grid;gap:.7rem;margin-bottom:1rem}.footer-line-row{display:flex;align-items:end;gap:.7rem}.footer-line-row label{flex:1;min-width:0;margin:0}.footer-line-row button{flex:none}.footer-lines-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:.45rem}.paper-signatures p{overflow-wrap:anywhere;white-space:pre-line;break-inside:avoid}
 @media(max-width:760px){.footer-line-row{align-items:stretch;flex-direction:column}.footer-line-row button{align-self:flex-start}}
+.final-council-text:has(+ .paper-signatures) {
+  margin-bottom: 0;
+  overflow-x: clip;
+}
+.final-council-text + .paper-signatures {
+  margin-top: 0;
+  padding: 0;
+}
+.final-council-text + .paper-signatures span {
+  margin-inline: 0;
+}
+.final-council-line:not([hidden]) {
+  position: relative;
+  display: inline-block;
+  vertical-align: bottom;
+}
+.final-council-line::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: .35em;
+  width: 100vw;
+  border-top: 1px solid #333;
+}
+.final-council-text:has(.final-council-line:not([hidden])) + .paper-signatures p:first-child > span {
+  visibility: hidden;
+}
 @media print{.paper-signatures{display:grid!important;break-inside:auto!important}.paper-signatures p{min-width:0;break-inside:avoid}}
 
 /* Reflow dos cartões de leitura sem alterar tabelas desktop ou impressão. */

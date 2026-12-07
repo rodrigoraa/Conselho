@@ -107,7 +107,7 @@ ob_start();
 </article>
 <article class="paper-document final-document-preview" data-document-final hidden>
     <header class="paper-header"><p><?=e($schoolAuthority)?></p><p><?=e($schoolName)?></p><p><?=e($shiftLabel)?></p><h2 data-final-document-title><?=e($documentTitle)?></h2></header>
-    <p class="final-council-text" data-final-narrative><?=$finalText!==''?e($finalText):'O documento ainda não possui texto.'?></p>
+    <p class="final-council-text"><span data-final-narrative><?=$finalText!==''?e($finalText):'O documento ainda não possui texto.'?></span><?php if($footerLines):?><span class="final-council-line" aria-hidden="true"<?=$finalText===''?' hidden':''?>></span><?php endif;?></p>
     <?php if($footerLines):?><footer class="paper-signatures" aria-label="Linhas da ata"><?php foreach($footerLines as$line):?><p><span aria-hidden="true"></span><?=e($line)?></p><?php endforeach;?></footer><?php endif;?>
 </article>
 </div>
