@@ -43,7 +43,24 @@ foreach($classes as$class){$classText=trim((string)$class['conteudo']);if($class
 $finalText=implode(' ',$finalSegments);
 ob_start();
 ?>
-<section class="page-heading council-heading"><div><p class="eyebrow">Documento coletivo do conselho</p><h1><?=e($periodData['nome'])?> · <?=e($periodData['ano_letivo'])?></h1><p><?=e($shiftLabel)?> · <?=count($classes)?> turma(s) · um texto livre e compartilhado para cada turma</p></div><div class="heading-actions"><span class="badge status-<?=e(strtolower($periodData['status']))?>"><?=e($periodData['status']==='ABERTO'?'Em preenchimento':($periodData['status']==='ENCERRADO'?'Encerrado':'Em preparação'))?></span><button type="button" data-print-page>Imprimir documento</button></div></section>
+<section class="page-heading council-heading"><div><p class="eyebrow">Documento coletivo do conselho</p><h1><?=e($periodData['nome'])?> · <?=e($periodData['ano_letivo'])?></h1><p><?=e($shiftLabel)?> · <?=count($classes)?> turma(s) · um texto livre e compartilhado para cada turma</p></div><div class="heading-actions"><span class="badge status-<?=e(strtolower($periodData['status']))?>"><?=e($periodData['status']==='ABERTO'?'Em preenchimento':($periodData['status']==='ENCERRADO'?'Encerrado':'Em preparação'))?></span><button type="button" data-open-print-margins>Margens de impressão</button><button type="button" data-print-page>Imprimir documento</button></div></section>
+
+<dialog class="print-margins-dialog" data-print-margins-dialog aria-labelledby="print-margins-title">
+    <form method="dialog">
+        <h2 id="print-margins-title">Margens de impressão</h2>
+        <div class="print-margins-fields">
+            <label>Superior (cm)<input type="number" name="top" value="3" min="0" max="7" step="any" required></label>
+            <label>Inferior (cm)<input type="number" name="bottom" value="2" min="0" max="7" step="any" required></label>
+            <label>Esquerda (cm)<input type="number" name="left" value="3" min="0" max="7" step="any" required></label>
+            <label>Direita (cm)<input type="number" name="right" value="2" min="0" max="7" step="any" required></label>
+        </div>
+        <div class="heading-actions">
+            <button type="reset">Restaurar ABNT</button>
+            <button type="button" value="cancel">Cancelar</button>
+            <button class="primary" type="submit" value="apply">Aplicar</button>
+        </div>
+    </form>
+</dialog>
 
 <?php if(!$canWrite):?><aside class="document-instructions"><div><strong><?=$periodData['status']==='RASCUNHO'?'Documento em preparação':'Documento encerrado'?></strong><p><?=$periodData['status']==='RASCUNHO'?'Consulte as turmas e o texto disponível. A edição será liberada quando a administração abrir este período.':'Este documento está disponível para consulta e impressão. O encerramento bloqueia novas edições e finalizações.'?></p></div></aside>
 <?php elseif($isTeacher):?><aside class="document-instructions"><div><strong>Como funciona</strong><p><?php if($myClasses>0&&$myFinished===$myClasses):?>Suas participações estão concluídas. Você pode consultar o documento. Para editar novamente durante este período aberto, solicite liberação à coordenação ou administração.<?php else:?><?=$collaborationEnabled?'Abra uma de suas turmas e escreva junto com os demais professores em tempo real. Os cursores e participantes conectados aparecem no editor, mas cada professor continua podendo alterar somente os próprios trechos.':'Abra uma de suas turmas e clique no texto para começar. Enquanto você estiver digitando, a turma ficará temporariamente bloqueada para os demais. Você pode alterar somente os próprios trechos.'?> Depois de finalizar, dependerá de uma nova liberação.<?php endif;?></p></div><div class="document-completion"><span><strong data-my-finished><?=e($myFinished)?></strong> de <?=e($myClasses)?> turmas finalizadas</span><progress max="<?=max(1,$myClasses)?>" value="<?=e($myFinished)?>"><?=e($myFinished)?></progress><small>Seu acompanhamento individual</small></div></aside><?php else:?><aside class="document-instructions"><div><strong>Preenchimento e acompanhamento</strong><p><?=$collaborationEnabled?'Coordenação e administração podem acompanhar e editar qualquer turma ao vivo, inclusive enquanto os professores estão escrevendo.':'Coordenação e administração podem escrever e alterar qualquer trecho de qualquer turma. Ao iniciar uma edição, a turma fica temporariamente reservada para esse usuário, evitando alterações simultâneas.'?></p></div><div class="document-completion"><span><strong><?=e($totalFinished)?></strong> de <?=count($allContributions)?> finalizações</span><progress max="<?=max(1,count($allContributions))?>" value="<?=e($totalFinished)?>"><?=e($totalFinished)?></progress><small>Coordenação e administração</small></div></aside><?php endif;?>

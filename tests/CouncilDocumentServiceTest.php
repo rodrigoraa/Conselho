@@ -120,6 +120,20 @@ final class CouncilDocumentServiceTest extends TestCase
         self::assertStringContainsString('<h2 data-final-document-title>'.$title.'</h2>',$teacher);
     }
 
+    public function testProfessorPodeConfigurarAsQuatroMargensDeImpressao(): void
+    {
+        $_SESSION['user']=['id'=>2,'nome'=>'Professor Um','perfil'=>'PROFESSOR'];
+        $_SERVER['REQUEST_URI']='/documentos/1';
+        $view=new View(dirname(__DIR__).'/apps/preconselho-web/resources/views');
+        $html=$view->render('document',['document'=>$this->service->document(1,2,'PROFESSOR'),'period'=>1,'title'=>'Documento coletivo']);
+
+        self::assertStringContainsString('data-open-print-margins',$html);
+        self::assertStringContainsString('data-print-margins-dialog',$html);
+        foreach(['top'=>3,'right'=>2,'bottom'=>2,'left'=>3] as $side=>$centimeters){
+            self::assertMatchesRegularExpression('/<input\b[^>]*\bname="'.$side.'"[^>]*\bvalue="'.$centimeters.'"/',$html);
+        }
+    }
+
     public function testAutosaveTitleControllerValidaCsrfERetornaVersao(): void
     {
         $_SESSION['user']=['id'=>1,'nome'=>'Coordenação','perfil'=>'COORDENADOR'];

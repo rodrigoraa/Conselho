@@ -54,6 +54,26 @@ document.addEventListener('DOMContentLoaded',()=>{
 },{once:true});
 document.querySelectorAll('[data-print-page]').forEach(button=>button.addEventListener('click',()=>window.print()));
 
+const printMarginsDialog=document.querySelector('[data-print-margins-dialog]');
+if(printMarginsDialog){
+  const printLayout=document.querySelector('.council-print-layout');
+  const form=printMarginsDialog.querySelector('form');
+  const fields=[...form.querySelectorAll('input[type="number"]')];
+  document.querySelector('[data-open-print-margins]').addEventListener('click',()=>{
+    for(const field of fields){
+      const margin=printLayout.style.getPropertyValue(`--print-margin-${field.name}`);
+      field.value=margin?parseFloat(margin):field.defaultValue;
+    }
+    printMarginsDialog.showModal();
+  });
+  form.querySelector('button[value="cancel"]').addEventListener('click',()=>printMarginsDialog.close());
+  form.addEventListener('submit',()=>{
+    for(const field of fields){
+      printLayout.style.setProperty(`--print-margin-${field.name}`,`${field.valueAsNumber}cm`);
+    }
+  });
+}
+
 const footerLinesForm=document.querySelector('[data-footer-lines-form]');
 if(footerLinesForm){
   const list=footerLinesForm.querySelector('[data-footer-lines-list]');
