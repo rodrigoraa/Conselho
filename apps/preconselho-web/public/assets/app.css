@@ -324,7 +324,12 @@ body.login-page{--login-navy:#12314a;--login-blue:#0f6cbd;--login-card:rgba(255,
 .final-council-text:has(.final-council-line:not([hidden])) + .paper-signatures p:first-child > span {
   visibility: hidden;
 }
-@media print{.paper-signatures{display:grid!important;break-inside:auto!important}.paper-signatures p{min-width:0;break-inside:avoid}}
+@media print {
+  /* Keep the stroke inside the last text line when it reaches a page break. */
+  .final-council-line::after { top: -2px; }
+  .paper-signatures { display: grid !important; break-inside: auto !important; }
+  .paper-signatures p { min-width: 0; break-inside: avoid; }
+}
 
 /* Reflow dos cartões de leitura sem alterar tabelas desktop ou impressão. */
 @media screen and (max-width:760px){
