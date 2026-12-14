@@ -24,7 +24,7 @@ final class CalendarController
 
     private function personalEvents(array $user):array
     {
-        $userId=(int)$user['id'];if($this->submissionService===null||$this->access===null||!$this->access->isActiveTeacher($userId))return[];
+        $userId=(int)$user['id'];if($this->submissionService===null||$this->access===null||!$this->access->canSubmitAsTeacher($user))return[];
         $dashboard=$this->submissionService->teacherDashboard($this->access->seriesFor($userId,'PROFESSOR'),$this->submissions->list($userId,'PROFESSOR'),$userId);
         $indexed=[];foreach($dashboard['available']as$event)$indexed[(int)$event['id']]=$event;return$indexed;
     }

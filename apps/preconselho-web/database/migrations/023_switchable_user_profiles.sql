@@ -1,0 +1,2 @@
+ALTER TABLE usuarios ADD COLUMN acesso_duplo INTEGER NOT NULL DEFAULT 0 CHECK (acesso_duplo IN (0, 1));
+ALTER TABLE usuarios ADD COLUMN versao_perfil INTEGER NOT NULL DEFAULT 0;

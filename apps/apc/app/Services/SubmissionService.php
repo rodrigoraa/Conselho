@@ -94,7 +94,7 @@ final class SubmissionService
     public function submit(array$input,array$file,array$user,string$ip,string$userAgent):int
     {
         $userId=(int)($user['id']??0);$role=(string)($user['perfil']??'');
-        if(!$this->access->isActiveTeacher($userId))throw new HttpException(403,'APC_FORBIDDEN','Somente usuários com cadastro docente ativo podem enviar arquivos de APC.');
+        if(!$this->access->canSubmitAsTeacher($user))throw new HttpException(403,'APC_FORBIDDEN','Para enviar arquivos de APC, use seu acesso de professor com cadastro ativo.');
         $eventId=filter_var($input['evento_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);$event=$eventId?$this->events->find((int)$eventId):null;
         if(!$event||$event['status']!=='ATIVO')throw new HttpException(422,'APC_EVENT_NOT_FOUND','Selecione um evento APC válido.');
         $window=$this->window->assertOpen($event);$stage=trim((string)($input['etapa']??''));$year=trim((string)($input['ano_serie']??''));

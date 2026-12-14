@@ -3,7 +3,7 @@ namespace PreConselho\Controllers;
 
 use PreConselho\Integration\SecretariaApiClient;
 use PreConselho\Repositories\AppRepository;
-use PreConselho\Services\{AdminDeletionService,ReportService};
+use PreConselho\Services\{ActiveProfileService,AdminDeletionService,ReportService};
 use PreConselho\Support\{Cpf,Csrf};
 use Shared\Exceptions\HttpException;
 use Shared\Http\{Request,Response};
@@ -19,7 +19,7 @@ final class ManagementController
         if ($id === (int)$_SESSION['user']['id']) throw new HttpException(422,'SELF_DEACTIVATION','Você não pode desativar o próprio usuário.');
         $before=$this->repository->user($id)??throw new HttpException(404,'USER_NOT_FOUND','Usuário não encontrado.');$active=(int)!((bool)$before['ativo']);
         $this->repository->db->beginTransaction();
-        try{$this->repository->db->prepare('UPDATE usuarios SET ativo=:ativo,atualizado_em=CURRENT_TIMESTAMP WHERE id=:id')->execute([':ativo'=>$active,':id'=>$id]);$this->repository->db->prepare('UPDATE professores SET ativo=:ativo,atualizado_em=CURRENT_TIMESTAMP WHERE usuario_id=:id')->execute([':ativo'=>$active,':id'=>$id]);$this->repository->audit($_SESSION['user']['id'],$active?'ATIVAR':'DESATIVAR','usuarios',$id,['ativo'=>$before['ativo']],['ativo'=>$active],$request->ip(),$request->header('User-Agent')??'');$this->repository->db->commit();}catch(\Throwable$e){if($this->repository->db->inTransaction())$this->repository->db->rollBack();throw$e;}
+        try{$this->repository->db->prepare('UPDATE usuarios SET ativo=:ativo,versao_perfil=versao_perfil+1,atualizado_em=CURRENT_TIMESTAMP WHERE id=:id')->execute([':ativo'=>$active,':id'=>$id]);$this->repository->db->prepare('UPDATE professores SET ativo=:ativo,atualizado_em=CURRENT_TIMESTAMP WHERE usuario_id=:id')->execute([':ativo'=>$active,':id'=>$id]);$this->repository->audit($_SESSION['user']['id'],$active?'ATIVAR':'DESATIVAR','usuarios',$id,['ativo'=>$before['ativo']],['ativo'=>$active],$request->ip(),$request->header('User-Agent')??'');$this->repository->db->commit();}catch(\Throwable$e){if($this->repository->db->inTransaction())$this->repository->db->rollBack();throw$e;}
         return Response::redirect('/admin#usuarios');
     }
 
@@ -55,29 +55,36 @@ final class ManagementController
     {
         Csrf::verify($request->body['_csrf']??null);
         $id=(int)$params['id'];
-        $statement=$this->repository->db->prepare('SELECT id,nome,cpf,perfil,ativo FROM usuarios WHERE id=:id AND excluido_em IS NULL');
+        $statement=$this->repository->db->prepare('SELECT id,nome,cpf,perfil,ativo,acesso_duplo FROM usuarios WHERE id=:id AND excluido_em IS NULL');
         $statement->execute([':id'=>$id]);
         $before=$statement->fetch()?:throw new HttpException(404,'USER_NOT_FOUND','Usuário não encontrado.');
         $name=trim((string)($request->body['nome']??''));
         $cpf=Cpf::normalize($request->body['cpf']??'');
-        $role=(string)($request->body['perfil']??'');
+        $access=$request->body['perfil']??null;
+        $dual=$access==='PROFESSOR_ADMIN';
+        $role=$dual?'ADMIN':$access;
         if($name===''||mb_strlen($name)>150||!Cpf::isValid($cpf)||!in_array($role,['ADMIN','COORDENADOR','PROFESSOR'],true))throw new HttpException(422,'VALIDATION_ERROR','Confira o nome, o CPF e o tipo de acesso.');
         if($id===(int)$_SESSION['user']['id']&&$role!=='ADMIN')throw new HttpException(422,'SELF_ROLE_CHANGE','Você não pode remover o próprio acesso administrativo.');
         $this->repository->db->beginTransaction();
         try{
-            if(!in_array($role,['PROFESSOR','COORDENADOR'],true)&&$this->repository->professorByUser($id)!==null){
+            if($role==='ADMIN'&&!$dual&&$this->repository->professorByUser($id)!==null){
                 $check=$this->repository->db->prepare('SELECT COUNT(*) FROM vinculos_professor_turma v JOIN professores p ON p.id=v.professor_id WHERE p.usuario_id=:id');$check->execute([':id'=>$id]);
                 if((int)$check->fetchColumn()>0)throw new HttpException(422,'PROFESSOR_IN_USE','O perfil não pode ser alterado porque este professor possui vínculos.');
                 $this->repository->db->prepare('UPDATE professores SET ativo=0,atualizado_em=CURRENT_TIMESTAMP WHERE usuario_id=:id')->execute([':id'=>$id]);
             }
-            if($role==='PROFESSOR')$this->repository->db->prepare('INSERT INTO professores(usuario_id,ativo)VALUES(:id,1) ON CONFLICT(usuario_id) DO UPDATE SET ativo=1,atualizado_em=CURRENT_TIMESTAMP')->execute([':id'=>$id]);
-            $this->repository->db->prepare('UPDATE usuarios SET nome=:nome,cpf=:cpf,perfil=:perfil,alterar_senha=0,atualizado_em=CURRENT_TIMESTAMP WHERE id=:id')->execute([':nome'=>$name,':cpf'=>$cpf,':perfil'=>$role,':id'=>$id]);
-            $after=['nome'=>$name,'cpf'=>Cpf::format($cpf),'perfil'=>$role];
+            if($role==='PROFESSOR'||$dual)$this->repository->db->prepare('INSERT INTO professores(usuario_id,ativo)VALUES(:id,:ativo) ON CONFLICT(usuario_id) DO UPDATE SET ativo=excluded.ativo,atualizado_em=CURRENT_TIMESTAMP')->execute([':id'=>$id,':ativo'=>(int)$before['ativo']]);
+            $update=$this->repository->db->prepare('UPDATE usuarios SET nome=:nome,cpf=:cpf,versao_perfil=versao_perfil+CASE WHEN perfil<>:perfil OR acesso_duplo<>:duplo THEN 1 ELSE 0 END,perfil=:perfil,acesso_duplo=:duplo,alterar_senha=0,atualizado_em=CURRENT_TIMESTAMP WHERE id=:id');
+            $update->execute([':nome'=>$name,':cpf'=>$cpf,':perfil'=>$role,':duplo'=>(int)$dual,':id'=>$id]);
+            if($dual&&!(bool)$before['acesso_duplo'])$this->repository->db->prepare('DELETE FROM sessoes_persistentes_professor WHERE usuario_id=:id')->execute([':id'=>$id]);
+            $after=['nome'=>$name,'cpf'=>Cpf::format($cpf),'perfil'=>$role,'acesso_duplo'=>(int)$dual];
             $this->repository->audit($_SESSION['user']['id'],'EDITAR','usuarios',$id,$before,$after,$request->ip(),$request->header('User-Agent')??'');
             $this->repository->db->commit();
         }catch(\PDOException$e){if($this->repository->db->inTransaction())$this->repository->db->rollBack();if($e->getCode()==='23000')throw new HttpException(422,'CPF_IN_USE','Este CPF já está sendo utilizado.');throw$e;}
         catch(\Throwable$e){if($this->repository->db->inTransaction())$this->repository->db->rollBack();throw$e;}
-        if($id===(int)$_SESSION['user']['id']){$_SESSION['user']['nome']=$name;$_SESSION['user']['perfil']=$role;$_SESSION['user']['alterar_senha']=0;}
+        if($id===(int)$_SESSION['user']['id']){
+            $user=(new ActiveProfileService($this->repository))->refresh($_SESSION['user']);
+            if($user!==null)$_SESSION['user']=array_replace($user,['perfil'=>'ADMIN','alterar_senha'=>0]);
+        }
         $_SESSION['flash']='Usuário atualizado com sucesso.';
         return Response::redirect('/admin#usuarios');
     }

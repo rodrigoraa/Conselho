@@ -28,4 +28,22 @@ final class PersistentLoginServiceTest extends ApcTestCase
         $db=$this->mainDatabase();$this->seedMain($db);$db->exec('INSERT INTO professores(id,usuario_id)VALUES(3,2)');$now=1_800_000_000;$cookies=[];$writer=static function(string$name,string$value,array$options)use(&$cookies):bool{$cookies[]=$value;return true;};$service=new PersistentLoginService($db,15,false,'Lax',$writer,static fn():int=>$now);
         $expires=$service->remember(['id'=>2,'nome'=>'Coordenação','perfil'=>'COORDENADOR']);self::assertSame($now+15*86400,$expires);$restored=$service->restore($cookies[0]);self::assertSame(2,$restored['id']);self::assertSame('COORDENADOR',$restored['perfil']);self::assertSame($expires,$restored['persistent_expires_at']);
     }
+
+    public function testDualAccessRevokesTheTeacherRememberMeCookie(): void
+    {
+        $db=$this->mainDatabase();
+        $this->seedMain($db);
+        $cookie='';
+        $writer=static function(string $name,string $value,array $options)use(&$cookie): bool{
+            $cookie=$value;
+            return true;
+        };
+        $service=new PersistentLoginService($db,15,false,'Lax',$writer);
+        $service->remember(['id'=>3,'perfil'=>'PROFESSOR']);
+        self::assertNotSame('',$cookie);
+        $db->exec("UPDATE usuarios SET perfil='ADMIN',acesso_duplo=1 WHERE id=3");
+        self::assertNull($service->restore($cookie));
+        self::assertSame('',$cookie);
+        self::assertNull($service->remember(['id'=>3,'perfil'=>'PROFESSOR','acesso_duplo'=>true]));
+    }
 }

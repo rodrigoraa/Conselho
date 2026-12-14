@@ -3,7 +3,7 @@
 namespace PreConselho\Controllers;
 
 use PreConselho\Repositories\AppRepository;
-use PreConselho\Services\CouncilDocumentService;
+use PreConselho\Services\{ActiveProfileService,CouncilDocumentService};
 use PreConselho\Support\CollaborationToken;
 use Shared\Env;
 use Shared\Exceptions\HttpException;
@@ -48,6 +48,9 @@ final class CollaborationController
         $document=(string)($request->body['document']??'');
         $expected='council:'.(int)$claims['period'].':'.(int)$claims['class'];
         if($document!==$expected)throw new HttpException(403,'COLLABORATION_DOCUMENT_MISMATCH','A credencial não pertence a este documento.');
+        if(!(new ActiveProfileService($this->repository))->allowsCollaboration((int)$claims['sub'],(string)$claims['role'],(int)($claims['profile_version']??0))){
+            throw new HttpException(403,'COLLABORATION_PROFILE_CHANGED','O perfil de acesso mudou. Recarregue a página.');
+        }
         return$claims;
     }
 }

@@ -18,7 +18,7 @@ final class SubmissionController
 
     public function index(Request$request):Response
     {
-        $user=$_SESSION['user'];$userId=(int)$user['id'];$role=(string)$user['perfil'];$isTeacher=$role==='PROFESSOR';$isManagement=in_array($role,['COORDENADOR','ADMIN'],true);$canSubmit=$this->access->isActiveTeacher($userId);
+        $user=$_SESSION['user'];$userId=(int)$user['id'];$role=(string)$user['perfil'];$isTeacher=$role==='PROFESSOR';$isManagement=in_array($role,['COORDENADOR','ADMIN'],true);$canSubmit=$this->access->canSubmitAsTeacher($user);
         // Always calculate obligations from the complete own history, independently of display filters/pages.
         $teacherSubmissions=$canSubmit?$this->submissions->list($userId,'PROFESSOR'):[];$series=[];$events=[];$submittedClasses=[];$eligibleEvents=[];$teacherDashboard=['available'=>[],'future'=>[]];$tracking=['events'=>[],'without_series'=>[]];
         $context=NavigationContext::from($request->query);$filters=$context->filters;$activeView=$isManagement?($filters['aba']??(isset($filters['evento'])?'files':($canSubmit?'mine':'tracking'))):'mine';

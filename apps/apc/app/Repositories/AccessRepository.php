@@ -14,6 +14,12 @@ final class AccessRepository
         $statement->execute([':usuario'=>$userId]);return(bool)$statement->fetchColumn();
     }
 
+    public function canSubmitAsTeacher(array $user): bool
+    {
+        return (empty($user['acesso_duplo'])||($user['perfil']??null)==='PROFESSOR')
+            &&$this->isActiveTeacher((int)($user['id']??0));
+    }
+
     public function hasActiveClassBinding(int$userId,int$classId,int$year,string$shift):bool
     {
         $statement=$this->db->prepare("SELECT 1 FROM vinculos_professor_turma v JOIN professores p ON p.id=v.professor_id JOIN usuarios u ON u.id=p.usuario_id WHERE p.usuario_id=:usuario AND v.turma_externa_id=:turma AND v.turma_ano_letivo_snapshot=:ano AND v.turno=:turno AND v.ativo=1 AND p.ativo=1 AND u.ativo=1 AND u.excluido_em IS NULL LIMIT 1");

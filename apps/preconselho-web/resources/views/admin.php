@@ -42,14 +42,14 @@ ob_start();
             </div>
 
         <details class="admin-collapsible admin-create-panel" id="novo-usuario">
-            <summary><span><strong>Novo usuário</strong><small>Crie um acesso para professor, coordenação ou administrador.</small></span></summary>
+            <summary><span><strong>Novo usuário</strong><small>Escolha as permissões do novo usuário.</small></span></summary>
             <div class="admin-collapsible-body">
                 <form method="post" action="/admin/usuarios">
                     <input type="hidden" name="_csrf" value="<?=e(Csrf::token())?>">
                     <div class="grid">
                         <label>Nome completo<input name="nome" required maxlength="150" placeholder="Ex.: Maria Aparecida"></label>
                         <label>CPF<input name="cpf" inputmode="numeric" maxlength="14" required placeholder="000.000.000-00" data-cpf-input></label>
-                        <label>Tipo de acesso<select name="perfil"><option value="PROFESSOR">Professor — preenche suas turmas</option><option value="COORDENADOR">Coordenação — acompanha os conselhos</option><option value="ADMIN">Administrador — gerencia o sistema</option></select></label>
+                        <label>Tipo de acesso<select name="perfil"><option value="PROFESSOR">Professor — preenche suas turmas</option><option value="COORDENADOR">Coordenação — acompanha os conselhos</option><option value="ADMIN">Administrador — gerencia o sistema</option><option value="PROFESSOR_ADMIN">Professor e Administrador</option></select></label>
                     </div>
                     <button class="primary">Criar usuário</button>
                 </form>
@@ -57,14 +57,14 @@ ob_start();
         </details>
 
         <div class="user-management-list" id="user-management-list">
-            <?php foreach($users as $u):$isCurrent=(int)$u['id']===(int)$_SESSION['user']['id'];?>
+            <?php foreach($users as $u):$isCurrent=(int)$u['id']===(int)$_SESSION['user']['id'];$dualAccess=!empty($u['acesso_duplo']);?>
                 <article class="user-management-card">
                     <div class="user-card-summary">
                         <span class="avatar" aria-hidden="true"><?=e(mb_strtoupper(mb_substr($u['nome'],0,1)))?></span>
                         <span class="user-card-identity">
                             <strong><?=e($u['nome'])?></strong>
                             <small><?=e(Cpf::format($u['cpf']??''))?></small>
-                            <span><span class="badge"><?=e(['PROFESSOR'=>'Professor','COORDENADOR'=>'Coordenação','ADMIN'=>'Administrador'][$u['perfil']]??$u['perfil'])?></span> <span class="badge status-<?=$u['ativo']?'aprovado':'pendente'?>"><?=e($u['ativo']?'Ativo':'Inativo')?></span></span>
+                            <span><span class="badge"><?=e($dualAccess?'Professor e Administrador':(['PROFESSOR'=>'Professor','COORDENADOR'=>'Coordenação','ADMIN'=>'Administrador'][$u['perfil']]??$u['perfil']))?></span> <span class="badge status-<?=$u['ativo']?'aprovado':'pendente'?>"><?=e($u['ativo']?'Ativo':'Inativo')?></span></span>
                         </span>
                     </div>
                     <div class="user-card-actions">
@@ -76,7 +76,7 @@ ob_start();
                                     <label>Nome completo<input name="nome" value="<?=e($u['nome'])?>" required maxlength="150"></label>
                                     <label>CPF<input name="cpf" inputmode="numeric" maxlength="14" value="<?=e(Cpf::format($u['cpf']??''))?>" required data-cpf-input></label>
                                 </div>
-                                <label>Tipo de acesso<select name="perfil"><option value="PROFESSOR" <?=$u['perfil']==='PROFESSOR'?'selected':''?>>Professor</option><option value="COORDENADOR" <?=$u['perfil']==='COORDENADOR'?'selected':''?>>Coordenação</option><option value="ADMIN" <?=$u['perfil']==='ADMIN'?'selected':''?>>Administrador</option></select></label>
+                                <label>Tipo de acesso<select name="perfil"><option value="PROFESSOR" <?=$u['perfil']==='PROFESSOR'?'selected':''?>>Professor</option><option value="COORDENADOR" <?=$u['perfil']==='COORDENADOR'?'selected':''?>>Coordenação</option><option value="ADMIN" <?=$u['perfil']==='ADMIN'&&!$dualAccess?'selected':''?>>Administrador</option><option value="PROFESSOR_ADMIN" <?=$dualAccess?'selected':''?>>Professor e Administrador</option></select></label>
                                 <div class="actions"><button type="button" data-close-details>Cancelar</button><button class="primary">Salvar alterações</button></div>
                             </form>
                         </details>

@@ -389,3 +389,8 @@ input[readonly],textarea[readonly],select:disabled{background:#f0f4f7;color:#405
 .audit-snapshot dd{overflow-wrap:anywhere;margin:.2rem 0 .75rem}.query-filters .actions .primary{margin-left:0}
 
 @media(max-width:550px){.apc-filter-actions>*,.apc-filter-grid>.actions>*{flex:1 1 100%;width:100%}}
+
+@media (max-width:760px){
+    .mobile-account .profile-switch{grid-column:1/-1;grid-row:2}
+    .mobile-account .profile-switch .header-logout{width:100%}
+}
